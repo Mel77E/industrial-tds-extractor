@@ -1,0 +1,9 @@
+[project]
+name = "industrial-tds-extractor"
+version = "0.1.0"
+description = "Deterministic-first hybrid extraction pipeline for EN/DE industrial technical datasheets (TDS)."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
