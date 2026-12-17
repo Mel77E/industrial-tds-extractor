@@ -37,13 +37,13 @@ pytest -v
 
 ## Interactive Web Demo UI
 
-Start the FastAPI service locally and open **`[http://127.0.0.1:8000](http://127.0.0.1:8000)`** to drag and drop industrial TDS PDFs directly in the browser:
+Start the FastAPI service locally and open `http://127.0.0.1:8000` to drag and drop industrial TDS PDFs directly in the browser:
 
 ```bash
 uvicorn tds_extractor.api:app --app-dir src --reload
 ```
 
-The interface displays live routing decisions (`deterministic_only` vs. `hybrid_field_fallback`), detected language (`EN`/`DE`), LLM API call count, estimated token savings, processing latency, and the validated Pydantic v2 JSON payload. Interactive OpenAPI documentation is available at `[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`.
+The interface displays live routing decisions (`deterministic_only` vs. `hybrid_field_fallback`), detected language (`EN`/`DE`), LLM API call count, estimated token savings, processing latency, and the validated Pydantic v2 JSON payload. Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
 
 ## FinOps Cost Telemetry
 
