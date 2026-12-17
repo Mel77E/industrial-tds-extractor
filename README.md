@@ -20,3 +20,60 @@ flowchart LR
     D -- Yes (Only Missing Fields) --> E[Field-Level LLM Fallback<br/>Offline Mock or OpenAI-Compatible API]
     E --> F
     F --> G[Validated JSON + Routing Telemetry]
+```
+
+## Quickstart (Local)
+
+```bash
+python -m venv .venv
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+pytest -v
+```
+
+## Interactive Web Demo UI
+
+Start the FastAPI service locally and open **`[http://127.0.0.1:8000](http://127.0.0.1:8000)`** to drag and drop industrial TDS PDFs directly in the browser:
+
+```bash
+uvicorn tds_extractor.api:app --app-dir src --reload
+```
+
+The interface displays live routing decisions (`deterministic_only` vs. `hybrid_field_fallback`), detected language (`EN`/`DE`), LLM API call count, estimated token savings, processing latency, and the validated Pydantic v2 JSON payload. Interactive OpenAPI documentation is available at `[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)`.
+
+## FinOps Cost Telemetry
+
+Every `/extract` response includes a `cost_telemetry` block comparing the hybrid pipeline's estimated token usage and USD cost against an LLM-only baseline (`gpt-4o-mini` reference pricing: `$0.15/1M` input, `$0.60/1M` output):
+
+```json
+"cost_telemetry": {
+  "pricing_reference": "gpt-4o-mini ($0.15/1M in, $0.60/1M out)",
+  "estimated_tokens_used": 268,
+  "estimated_tokens_baseline": 403,
+  "token_savings_pct": 33.48,
+  "estimated_cost_usd": 0.000062,
+  "baseline_cost_usd": 0.000118
+}
+```
+
+- **Tier 1 (Structured Datasheets):** `0` LLM calls → **100% token & cost savings**.
+- **Tier 2/3 (Partial & Narrative Datasheets):** Only unresolved fields are routed in a single batched fallback call.
+
+## Docker (Production Container)
+
+The repository ships with a non-root production `Dockerfile` and a built-in `/health` check:
+
+```bash
+docker build -t industrial-tds-extractor .
+docker run --rm -p 8000:8000 industrial-tds-extractor
+```
+
+Once running, access the Web Demo UI at `http://localhost:8000` or `/health` for liveness probes.
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
