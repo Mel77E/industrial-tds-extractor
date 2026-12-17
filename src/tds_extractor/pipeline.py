@@ -6,10 +6,16 @@ from pathlib import Path
 import time
 from typing import Any
 
+from .cost_estimator import estimate_extraction_cost
 from .llm_fallback import LLMFallbackClient, get_default_llm_client
 from .parser import extract_text_from_pdf
 from .regex_extractor import extract_deterministic
-from .schemas import ExtractionMetadata, ExtractionResponse, TDSSpecification
+from .schemas import (
+    REQUIRED_TDS_FIELDS,
+    ExtractionMetadata,
+    ExtractionResponse,
+    TDSSpecification,
+)
 
 
 def run_extraction_pipeline(
@@ -49,6 +55,13 @@ def run_extraction_pipeline(
     validated_spec = TDSSpecification.model_validate(merged)
     elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
 
+    cost_telemetry = estimate_extraction_cost(
+        text=text,
+        missing_fields_count=len(missing_fields),
+        total_fields_count=len(REQUIRED_TDS_FIELDS),
+        llm_calls=llm_calls,
+    )
+
     metadata = ExtractionMetadata(
         source_file=source_name,
         language=language,
@@ -58,5 +71,6 @@ def run_extraction_pipeline(
         llm_fields=llm_fields,
         llm_api_calls=llm_calls,
         processing_time_ms=elapsed_ms,
+        cost_telemetry=cost_telemetry,
     )
     return ExtractionResponse(data=validated_spec, metadata=metadata)

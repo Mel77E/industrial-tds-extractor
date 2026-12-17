@@ -43,6 +43,19 @@ class TDSSpecification(BaseModel):
         return cleaned
 
 
+class CostTelemetry(BaseModel):
+    """Estimated token and USD cost comparison against an LLM-only baseline."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pricing_reference: str
+    estimated_tokens_used: int = Field(..., ge=0)
+    estimated_tokens_baseline: int = Field(..., ge=0)
+    token_savings_pct: float = Field(..., ge=0.0, le=100.0)
+    estimated_cost_usd: float = Field(..., ge=0.0)
+    baseline_cost_usd: float = Field(..., ge=0.0)
+
+
 class ExtractionMetadata(BaseModel):
     """Observability metadata capturing routing decisions and cost drivers."""
 
@@ -54,6 +67,7 @@ class ExtractionMetadata(BaseModel):
     llm_fields: list[str]
     llm_api_calls: int = Field(..., ge=0)
     processing_time_ms: float = Field(..., ge=0.0)
+    cost_telemetry: CostTelemetry
 
 
 class ExtractionResponse(BaseModel):

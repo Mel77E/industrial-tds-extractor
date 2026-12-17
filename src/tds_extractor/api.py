@@ -1,12 +1,16 @@
-"""FastAPI REST service exposing the hybrid TDS extraction pipeline."""
+"""FastAPI REST service exposing the hybrid TDS extraction pipeline and web demo UI."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import HTMLResponse
 from pydantic import ValidationError
 
 from .pipeline import run_extraction_pipeline
 from .schemas import ExtractionResponse
+
+STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 
 app = FastAPI(
     title="Industrial TDS Hybrid Extractor",
@@ -14,8 +18,14 @@ app = FastAPI(
         "Deterministic-first hybrid extraction service for EN/DE industrial "
         "technical datasheets (TDS) with field-level LLM fallback and strict Pydantic v2 validation."
     ),
-    version="0.1.0",
+    version="0.2.0",
 )
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def serve_demo_ui() -> HTMLResponse:
+    """Serve the drag-and-drop web demo interface."""
+    return HTMLResponse(content=STATIC_INDEX.read_text(encoding="utf-8"))
 
 
 @app.get("/health")

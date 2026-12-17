@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Industrial TDS Hybrid Extractor</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem; }
+    .container { max-width: 920px; margin: 0 auto; }
+    h1 { margin: 0 0 0.4rem; font-size: 1.75rem; }
+    p.sub { margin: 0 0 1.5rem; color: var(--muted); }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 2.5rem;
+      text-align: center; background: var(--card); cursor: pointer; transition: 0.2s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: #1e293b99; }
+    .btn {
+      margin-top: 1rem; padding: 0.6rem 1.2rem; border: none; border-radius: 8px;
+      background: var(--accent); color: #0f172a; font-weight: 600; cursor: pointer;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .metric { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .metric .label { font-size: 0.8rem; color: var(--muted); }
+    .metric .val { font-size: 1.25rem; font-weight: 700; margin-top: 0.3rem; color: var(--ok); }
+    pre {
+      background: #020617; border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem; overflow-x: auto; font-size: 0.88rem; line-height: 1.45;
+    }
+    .hidden { display: none; }
+    .error { color: #f87171; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Industrial TDS Hybrid Extractor</h1>
+    <p class="sub">Deterministic-first EN/DE datasheet extraction with field-level LLM fallback &amp; FinOps telemetry.</p>
+
+    <div id="dropzone" class="dropzone">
+      <div>Drop an industrial TDS <strong>.pdf</strong> here or click to select</div>
+      <input id="fileInput" type="file" accept=".pdf" class="hidden" />
+      <button class="btn" type="button" onclick="document.getElementById('fileInput').click()">Choose PDF</button>
+    </div>
+
+    <div id="error" class="error hidden"></div>
+
+    <div id="results" class="hidden">
+      <div class="grid">
+        <div class="metric"><div class="label">Route</div><div id="mRoute" class="val">-</div></div>
+        <div class="metric"><div class="label">Language</div><div id="mLang" class="val">-</div></div>
+        <div class="metric"><div class="label">LLM Calls</div><div id="mCalls" class="val">-</div></div>
+        <div class="metric"><div class="label">Token Savings</div><div id="mSavings" class="val">-</div></div>
+        <div class="metric"><div class="label">Latency</div><div id="mLatency" class="val">-</div></div>
+      </div>
+      <h3>Validated JSON Output</h3>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const results = document.getElementById("results");
+    const errorBox = document.getElementById("error");
+
+    async function uploadFile(file) {
+      errorBox.classList.add("hidden");
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/extract", { method: "POST", body: formData });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.detail?.message || payload.detail || "Extraction failed");
+
+        const m = payload.metadata;
+        document.getElementById("mRoute").textContent = m.extraction_route;
+        document.getElementById("mLang").textContent = m.language;
+        document.getElementById("mCalls").textContent = m.llm_api_calls;
+        document.getElementById("mSavings").textContent = `${m.cost_telemetry.token_savings_pct}%`;
+        document.getElementById("mLatency").textContent = `${m.processing_time_ms} ms`;
+        document.getElementById("jsonOut").textContent = JSON.stringify(payload, null, 2);
+        results.classList.remove("hidden");
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove("hidden");
+      }
+    }
+
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault(); dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", () => { if (fileInput.files.length) uploadFile(fileInput.files[0]); });
+  </script>
+</body>
+</html>
