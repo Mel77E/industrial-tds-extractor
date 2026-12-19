@@ -74,6 +74,8 @@ docker run --rm -p 8000:8000 industrial-tds-extractor
 
 Once running, access the Web Demo UI at `http://localhost:8000` or `/health` for liveness probes.
 
-## License
+---
 
-MIT License — see [LICENSE](LICENSE) for details.
+*Disclaimer: All sample technical data sheets, material specifications, and extraction schemas in this repository are fully synthetic and developed independently for demonstration purposes.*
+
+*Copyright (c) 2026 Melda Elmas. All rights reserved. Published for technical evaluation and portfolio review.*
